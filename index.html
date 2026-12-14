@@ -17,9 +17,10 @@
          4) 권장 브라우저: Microsoft Edge / Chrome 최신판 (PC·모바일)
 
  [입력]  '실적 추가·수정·삭제' 탭(주소 끝 #input)에서 행을 수정·추가·삭제하면
-         그 브라우저에 저장되고 대시보드에 바로 반영됩니다. 모든 직원에게
-         반영하려면 그 탭의 '반영된 index.html 내려받기' 파일로 서버의
-         index.html을 교체합니다.
+         대시보드에 바로 반영됩니다. 그 탭에서 '서버 저장 연결'(GitHub 토큰)을
+         해 두면 저장할 때마다 저장소의 data.json에 기록되고, 모든 직원 화면이
+         60초마다 data.json을 다시 읽어 새로고침 없이 반영됩니다.
+         연결하지 않으면 입력한 브라우저에만 저장됩니다.
 
  [갱신]  방법 A (권장) 주소 끝에 #update 를 붙여 '데이터 갱신 도구'를 열고
            ① 엑셀 양식 내려받기 → ② 수정한 엑셀 불러오기 → ③ 새 index.html
@@ -269,6 +270,22 @@ body{padding:clamp(6px,1.6vw,20px)}
 .ck-admin-list .ck-table td{font-size:12px}
 .ck-in-pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);white-space:nowrap}
 .ck-log ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute);max-height:220px;overflow:auto}
+
+.ck-sync{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 12px;background:#fff}
+.ck-sync-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13px;color:var(--navy)}
+.ck-sync-row .ck-btn{padding:5px 12px;font-size:12.5px}
+.ck-sync-state{color:var(--mute);font-size:12.5px}
+.ck-sync-state.ok{color:var(--blue);font-weight:700}
+.ck-sync-state.bad{color:var(--bad);font-weight:700}
+.ck-sync-dot{width:9px;height:9px;border-radius:50%;background:#B9C7DC}
+.ck-sync-dot.on{background:#2ECC71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
+.ck-sync-dot.busy{background:#F5A623}
+.ck-sync-dot.bad{background:#C62828}
+#sync-form{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.ck-sync-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px}
+.ck-sync-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--navy)}
+.ck-sync-grid .wide{grid-column:1/-1}
+.ck-sync-grid input{height:34px;padding:4px 10px;border:1px solid #B9C7DC;border-radius:6px;font-family:inherit;font-size:13px}
 </style>
 </head>
 <body>
@@ -442,7 +459,28 @@ body{padding:clamp(6px,1.6vw,20px)}
   <section id="tab-input" role="tabpanel" hidden aria-label="실적 추가·수정·삭제">
     <div class="ck-admin-note">
       <p><b>실적 추가·수정·삭제</b> : 목록에서 '수정'·'추가'·'삭제'를 누르고 오른쪽 입력화면에서 저장하면 대시보드 탭에 바로 반영됩니다. 이상값·확인필요도 자동으로 다시 판정됩니다.</p>
-      <p>입력 내용은 <b>지금 쓰는 브라우저에만 저장</b>됩니다. 모든 직원에게 반영하려면 '반영된 index.html 내려받기'로 받은 파일을 서버(GitHub 저장소)의 index.html과 바꿔 주세요.</p>
+      <p id="in-note-local">지금은 <b>서버 저장이 연결되지 않아</b> 입력 내용이 이 브라우저에만 저장됩니다. 아래 '서버 저장 연결'을 하면 저장할 때마다 GitHub 저장소에 기록되어 모든 직원 화면에 자동 반영됩니다.</p>
+      <p id="in-note-sync" hidden><b>서버 저장 연결됨</b> : 저장·추가·삭제하면 GitHub 저장소(data.json)에 바로 기록되고, 다른 직원 화면에는 1~2분 안에 새로고침 없이 자동 반영됩니다.</p>
+    </div>
+    <div class="ck-sync" id="in-sync">
+      <div class="ck-sync-row">
+        <span class="ck-sync-dot" id="sync-dot"></span><b>서버 저장</b>
+        <span id="sync-state" class="ck-sync-state">연결 안 됨</span>
+        <span class="ck-btns" style="margin-left:auto">
+          <button type="button" class="ck-btn" id="sync-retry" hidden>다시 저장</button>
+          <button type="button" class="ck-btn" id="sync-open">서버 저장 연결</button>
+          <button type="button" class="ck-btn" id="sync-off" hidden>연결 해제</button>
+        </span>
+      </div>
+      <form id="sync-form" hidden novalidate>
+        <div class="ck-sync-grid">
+          <label>저장소 (소유자/이름)<input id="sync-repo" placeholder="예: ranicong1022/Dccoboard" autocomplete="off"></label>
+          <label><span>브랜치 <span class="ck-hint">(비우면 GitHub Pages 브랜치 자동)</span></span><input id="sync-branch" autocomplete="off"></label>
+          <label class="wide">GitHub 토큰<input id="sync-token" type="password" autocomplete="off" placeholder="github_pat_..."></label>
+        </div>
+        <p class="ck-hint" style="margin:6px 0 8px">토큰 만들기 : GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token → Repository access에서 이 저장소만 선택 → Permissions의 <b>Contents : Read and write</b>. 토큰은 이 브라우저에만 보관되며, 관리자 PC에서만 연결하세요.</p>
+        <button type="submit" class="ck-btn primary" id="sync-connect">연결</button>
+      </form>
     </div>
     <div class="ck-in-sum">
       <div class="ck-mini">
@@ -653,11 +691,34 @@ body{padding:clamp(6px,1.6vw,20px)}
     const rows = embedded();
     if (rows) window.CK_DATA.load(rows, 'embedded'); else dash._set('checklist', 'error', []);
   };
-  if (location.protocol.startsWith('http')) {
-    fetch('data.json', {cache: 'no-store'}).then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((rows) => (Array.isArray(rows) && rows.length ? window.CK_DATA.load(rows, 'data.json') : useEmbedded()))
-      .catch(useEmbedded);
-  } else useEmbedded();
+  // data.json 은 배열 또는 {updatedAt, rows}. 60초마다(화면이 보일 때) 다시 읽어 바뀌었으면 바로 반영
+  let lastText = null;
+  window.CK_DATA.parse = (text) => {
+    const j = JSON.parse(text);
+    const rows = Array.isArray(j) ? j : j && j.rows;
+    return {rows: Array.isArray(rows) ? rows : null, time: Array.isArray(j) ? null : (j.updatedAt || null)};
+  };
+  window.CK_DATA.setText = (text, time) => { lastText = text; window.CK_DATA.serverTime = time || null; };
+  async function fetchRemote() {
+    if (window.CK_DATA.remote) return window.CK_DATA.remote();
+    if (!location.protocol.startsWith('http')) return null;
+    const r = await fetch('data.json', {cache: 'no-store'});
+    return r.ok ? r.text() : null;
+  }
+  window.CK_DATA.reload = async (first) => {
+    try {
+      const text = await fetchRemote();
+      if (text == null) throw new Error('no data.json');
+      if (text === lastText) return;
+      const {rows, time} = window.CK_DATA.parse(text);
+      if (!rows || !rows.length) throw new Error('empty');
+      window.CK_DATA.setText(text, time);
+      window.CK_DATA.load(rows, 'data.json');
+    } catch (e) { if (first) useEmbedded(); }
+  };
+  window.CK_DATA.reload(true);
+  setInterval(() => { if (!document.hidden) window.CK_DATA.reload(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) window.CK_DATA.reload(); });
 
   let lastW = 0, rt = 0;
   new ResizeObserver(() => {
@@ -738,7 +799,7 @@ dash.calc('lastinput', {
   description: '실적 추가/수정 화면에서 수정·추가·삭제·복원한 가장 최근 시각',
   inputs: ['edits', 'added', 'removed', 'log'],
   fn: (edits, added, removed, log) => {
-    const ts = [].concat(edits.map((r) => r.수정일시), added.map((r) => r.수정일시 || r.생성일시), removed.map((r) => r.삭제일시), log.map((r) => r.일시))
+    const ts = [].concat(edits.map((r) => r.수정일시), added.map((r) => r.수정일시 || r.생성일시), removed.map((r) => r.삭제일시), log.map((r) => r.일시), [window.CK_DATA && window.CK_DATA.serverTime])
       .filter((v) => v && !Number.isNaN(new Date(v).getTime())).sort();
     return [{시각: ts.length ? ts[ts.length - 1] : null}];
   },
@@ -1660,6 +1721,7 @@ window.CK = window.CK || {};
     try { localStorage.setItem(STORE, JSON.stringify(st)); storageOk = true; }
     catch (e) { storageOk = false; }
     push();
+    if (window.CK_SYNC) window.CK_SYNC.schedule();
   }
   function addLog(구분, r) {
     st.log.unshift({일시: nowIso(), 구분, id: r.id, 지표: r.지표, 점검항목: String(r.점검항목 || '').split('\n')[0].slice(0, 40)});
@@ -1779,7 +1841,7 @@ window.CK = window.CK || {};
         ...v, 기준행: r.id, 생성일시: t, 수정일시: t};
       st.added.push(a); addLog('추가', a); save();
       sel = {mode: 'edit', id};
-      requestAnimationFrame(() => { select('edit', id); msg('새 실적을 추가했습니다. 대시보드에 반영되었습니다.'); });
+      requestAnimationFrame(() => { select('edit', id); msg(window.CK_SYNC && CK_SYNC.on() ? '새 실적을 추가했습니다. 서버에 기록하는 중입니다.' : '새 실적을 추가했습니다. 이 브라우저의 대시보드에 반영되었습니다.'); });
       return;
     }
     if (r.추가) {
@@ -1794,7 +1856,7 @@ window.CK = window.CK || {};
     }
     save();
     const id = sel.id;
-    requestAnimationFrame(() => { select('edit', id); msg(storageOk ? '저장했습니다. 대시보드에 반영되었습니다.' : '화면에는 반영했지만 브라우저 저장소에 저장하지 못했습니다(개인정보 보호 모드 등). 새로고침하면 사라집니다.', storageOk ? 'ok' : 'bad'); });
+    requestAnimationFrame(() => { select('edit', id); msg(storageOk ? (window.CK_SYNC && CK_SYNC.on() ? '저장했습니다. 대시보드에 반영되었고, 서버에 기록하는 중입니다.' : '저장했습니다. 이 브라우저의 대시보드에 반영되었습니다.') : '화면에는 반영했지만 브라우저 저장소에 저장하지 못했습니다(개인정보 보호 모드 등). 새로고침하면 사라집니다.', storageOk ? 'ok' : 'bad'); });
   });
   $('in-revert').addEventListener('click', () => {
     if (!sel) return;
@@ -1927,8 +1989,186 @@ window.CK = window.CK || {};
     xmsg('변경 내용을 모두 지웠습니다.');
   });
 
+  window.CK_INPUT = {state: () => st, hasChanges: () => !!(st.edits.length || st.added.length || st.removed.length)};
   clearSel();
 })();
 </script>
+<script>
+// ── 서버 저장 (GitHub 저장소의 data.json에 바로 기록) ──
+// 관리자 브라우저에 저장한 토큰으로 GitHub API를 호출합니다. 직원 화면은 data.json을 60초마다 다시 읽습니다.
+(function () {
+  const KEY = 'ck-sync-v1', API = 'https://api.github.com', FILE = 'data.json';
+  const $ = (id) => document.getElementById(id);
+  let cfg = null;
+  try { cfg = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { cfg = null; }
+  let busy = false, again = false, timer = 0;
+
+  const enc = (text) => {
+    const b = new TextEncoder().encode(text); let s = '';
+    for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const dec = (b64) => {
+    const s = atob(b64.replace(/\s/g, '')); const b = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  };
+  function gh(path, opts, c) {
+    c = c || cfg;
+    const h = {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + c.token, 'X-GitHub-Api-Version': '2022-11-28'};
+    if (opts && opts.body) h['Content-Type'] = 'application/json';
+    return fetch(API + path, {...(opts || {}), headers: h, cache: 'no-store'});
+  }
+  const filePath = () => `/repos/${cfg.repo}/contents/${FILE}`;
+  async function getFile() {
+    const r = await gh(`${filePath()}?ref=${encodeURIComponent(cfg.branch)}`);
+    if (r.status === 404) return {sha: null, text: null};
+    if (!r.ok) throw new Error(await why(r));
+    const j = await r.json();
+    let text = j.content ? dec(j.content) : null;
+    if (text == null) {
+      const raw = await fetch(API + `${filePath()}?ref=${encodeURIComponent(cfg.branch)}`, {headers: {Accept: 'application/vnd.github.raw+json', Authorization: 'Bearer ' + cfg.token}, cache: 'no-store'});
+      text = await raw.text();
+    }
+    return {sha: j.sha, text};
+  }
+  async function why(r) {
+    let m = ''; try { m = (await r.json()).message || ''; } catch (e) { /* */ }
+    if (r.status === 401) return '토큰이 올바르지 않거나 만료되었습니다.';
+    if (r.status === 403) return '토큰에 이 저장소 쓰기 권한(Contents: Read and write)이 없습니다.' + (m ? ` (${m})` : '');
+    if (r.status === 404) return '저장소나 브랜치를 찾을 수 없습니다. 토큰이 이 저장소에 접근할 수 있는지 확인해 주세요.';
+    return `GitHub 오류 ${r.status}${m ? ' : ' + m : ''}`;
+  }
+
+  // 서버의 최신 데이터에 이 브라우저의 변경(수정·추가·삭제)을 적용
+  const FIELDS = ['작성부서', '추진여부', '추진사항', '추진현황', '완료일'];
+  const val = (k, v) => (v === '' || v == null ? null : k === '추진현황' ? Number(v) : v);
+  function apply(base, ch) {
+    const rows = base.map((r) => ({...r}));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    for (const e of ch.edits) { const r = byId.get(e.id); if (r) FIELDS.forEach((k) => { if (k in e) r[k] = val(k, e[k]); }); }
+    for (const a of [...ch.added].sort((x, y) => String(x.생성일시 || '').localeCompare(String(y.생성일시 || '')))) {
+      const row = {id: a.id, 지표: a.지표, 배점: a.배점 ?? null, 평가항목: a.평가항목 ?? null, 세부평가내용: a.세부평가내용 ?? null,
+        점검항목: a.점검항목 || null, 담당부서: a.담당부서 ?? null};
+      FIELDS.forEach((k) => { row[k] = val(k, a[k]); });
+      if (byId.has(a.id)) { Object.assign(byId.get(a.id), row); continue; }
+      let at = -1;
+      rows.forEach((r, i) => { if (r.지표 === row.지표 && r.세부평가내용 === row.세부평가내용) at = i; });
+      if (at < 0) rows.forEach((r, i) => { if (r.지표 === row.지표) at = i; });
+      if (at < 0) rows.push(row); else rows.splice(at + 1, 0, row);
+      byId.set(row.id, row);
+    }
+    const gone = new Set(ch.removed.map((x) => x.id));
+    return rows.filter((r) => !gone.has(r.id));
+  }
+  const embeddedRows = () => JSON.parse(document.getElementById('ck-data').textContent);
+  const hm = (iso) => new Date(iso).toLocaleTimeString('ko-KR', {timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false});
+
+  function state(text, kind) {
+    const el = $('sync-state'); el.textContent = text; el.className = 'ck-sync-state ' + (kind || '');
+    $('sync-dot').className = 'ck-sync-dot ' + (kind === 'bad' ? 'bad' : kind === 'busy' ? 'busy' : cfg ? 'on' : '');
+  }
+  function ui() {
+    const on = !!cfg;
+    $('sync-open').hidden = on; $('sync-off').hidden = !on;
+    $('in-note-local').hidden = on; $('in-note-sync').hidden = !on;
+    if (on) $('sync-form').hidden = true;
+    $('sync-retry').hidden = true;
+    state(on ? `연결됨 · ${cfg.repo} (${cfg.branch} 브랜치)` : '연결 안 됨 · 이 브라우저에만 저장됩니다', on ? 'ok' : '');
+  }
+
+  async function sync() {
+    if (!cfg) return;
+    if (busy) { again = true; return; }
+    if (!window.CK_INPUT || !CK_INPUT.hasChanges()) return;
+    busy = true; $('sync-retry').hidden = true;
+    state('서버에 저장하는 중…', 'busy');
+    try {
+      let done = false;
+      for (let attempt = 0; attempt < 3 && !done; attempt++) {
+        const f = await getFile();
+        const base = f.text ? (CK_DATA.parse(f.text).rows || embeddedRows()) : embeddedRows();
+        const st = CK_INPUT.state();
+        const ch = JSON.parse(JSON.stringify({edits: st.edits, added: st.added, removed: st.removed}));
+        const rows = apply(base, ch);
+        const doc = {updatedAt: new Date().toISOString(), rows};
+        const text = JSON.stringify(doc);
+        const n = ch.edits.length + ch.added.length + ch.removed.length;
+        const r = await gh(filePath(), {method: 'PUT', body: JSON.stringify({
+          message: `실적 입력 반영 (수정 ${ch.edits.length} · 추가 ${ch.added.length} · 삭제 ${ch.removed.length})`,
+          content: enc(text), branch: cfg.branch, ...(f.sha ? {sha: f.sha} : {}),
+        })});
+        if ((r.status === 409 || r.status === 422) && attempt < 2) continue; // 다른 사람이 먼저 저장함 → 최신본에 다시 적용
+        if (!r.ok) throw new Error(await why(r));
+        CK_DATA.setText(text, doc.updatedAt);
+        CK_DATA.load(rows, 'data.json');
+        state(`연결됨 · ${hm(doc.updatedAt)}에 ${n}건 서버 저장 완료 · 다른 직원 화면에는 1~2분 안에 자동 반영`, 'ok');
+        done = true;
+      }
+      if (!done) throw new Error('다른 사람이 동시에 저장하고 있습니다. 잠시 후 다시 저장해 주세요.');
+    } catch (e) {
+      state('서버 저장 실패 : ' + (e.message || '네트워크 오류') + ' (변경 내용은 이 브라우저에 남아 있습니다)', 'bad');
+      $('sync-retry').hidden = false;
+    } finally {
+      busy = false;
+      if (again) { again = false; schedule(); }
+    }
+  }
+  function schedule() { if (!cfg) return; clearTimeout(timer); timer = setTimeout(sync, 400); }
+
+  // 연결된 브라우저는 GitHub API로 최신본을 읽음 (Pages 배포를 기다리지 않음)
+  function useApi() {
+    CK_DATA.remote = cfg ? async () => { const f = await getFile(); return f.text; } : null;
+  }
+
+  $('sync-open').addEventListener('click', () => {
+    const f = $('sync-form'); f.hidden = !f.hidden;
+    if (!f.hidden) {
+      const host = location.hostname, seg = location.pathname.split('/').filter(Boolean)[0];
+      if (!$('sync-repo').value && host.endsWith('.github.io')) $('sync-repo').value = `${host.split('.')[0]}/${seg && !seg.includes('.') ? seg : host}`;
+      $('sync-token').focus();
+    }
+  });
+  $('sync-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const repo = $('sync-repo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/+$/, '');
+    const token = $('sync-token').value.trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return state('저장소를 "소유자/이름" 형식으로 입력해 주세요.', 'bad');
+    if (!token) return state('GitHub 토큰을 입력해 주세요.', 'bad');
+    const c = {repo, token, branch: $('sync-branch').value.trim()};
+    state('연결 확인 중…', 'busy');
+    try {
+      const r = await gh(`/repos/${repo}`, null, c);
+      if (!r.ok) throw new Error(await why(r));
+      const j = await r.json();
+      if (j.permissions && !j.permissions.push) throw new Error('이 토큰으로는 저장소에 쓸 수 없습니다. Contents : Read and write 권한을 주세요.');
+      if (!c.branch) {
+        const pr = await gh(`/repos/${repo}/pages`, null, c).catch(() => null);
+        const pj = pr && pr.ok ? await pr.json() : null;
+        c.branch = (pj && pj.source && pj.source.branch) || j.default_branch;
+      }
+      cfg = c;
+      try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* 이번 접속 동안만 */ }
+      $('sync-token').value = '';
+      useApi(); ui();
+      CK_DATA.reload();
+      schedule();
+    } catch (e) {
+      state('연결 실패 : ' + (e.message || '네트워크 오류'), 'bad');
+    }
+  });
+  $('sync-off').addEventListener('click', () => {
+    if (!confirm('서버 저장 연결을 해제할까요? 이 브라우저에 보관한 토큰도 지웁니다.')) return;
+    cfg = null; try { localStorage.removeItem(KEY); } catch (e) { /* */ }
+    useApi(); ui();
+  });
+  $('sync-retry').addEventListener('click', sync);
+
+  window.CK_SYNC = {schedule, on: () => !!cfg};
+  useApi(); ui();
+  if (cfg) { CK_DATA.reload(); schedule(); }
+})();
+</script>
+
 </body>
 </html>
