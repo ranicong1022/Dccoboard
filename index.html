@@ -16,6 +16,11 @@
               (예: Cache-Control: no-cache)
          4) 권장 브라우저: Microsoft Edge / Chrome 최신판 (PC·모바일)
 
+ [입력]  '실적 추가·수정·삭제' 탭(주소 끝 #input)에서 행을 수정·추가·삭제하면
+         그 브라우저에 저장되고 대시보드에 바로 반영됩니다. 모든 직원에게
+         반영하려면 그 탭의 '반영된 index.html 내려받기' 파일로 서버의
+         index.html을 교체합니다.
+
  [갱신]  방법 A (권장) 주소 끝에 #update 를 붙여 '데이터 갱신 도구'를 열고
            ① 엑셀 양식 내려받기 → ② 수정한 엑셀 불러오기 → ③ 새 index.html
            내려받기 → 서버의 index.html 교체
@@ -246,6 +251,28 @@ body{padding:clamp(6px,1.6vw,20px)}
 .dash-skeleton{color:transparent!important;background:#E9F0FB;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .ck-st td,.ck-st th{word-break:keep-all}
+
+.ckd [hidden]{display:none!important}
+.ck-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--navy);margin:0 0 14px}
+.ck-tabs button{font-family:inherit;font-size:14px;font-weight:700;padding:9px 18px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#F3F6FA;color:var(--mute);cursor:pointer;margin-bottom:-2px}
+.ck-tabs button:hover{color:var(--navy)}
+.ck-tabs button[aria-selected="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.ck-tabs button:focus-visible{outline:3px solid var(--blue3);outline-offset:2px}
+.ck-tabs .cnt{display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:999px;background:#C62828;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.ck-in-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px}
+.ck-in-bar label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--navy);font-weight:700;min-width:0}
+.ck-in-bar select,.ck-in-bar input{height:34px;padding:4px 10px;border:1px solid #B9C7DC;border-radius:6px;font-family:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.ck-in-bar .grow{flex:1 1 200px}
+.ck-in-bar .grow input{width:100%}
+.ck-in-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 12px}
+.ck-in-sum .ck-mini{margin:0}
+.ck-in-sum .ck-btn{padding:6px 12px;font-size:12.5px}
+.ck-in-sum .ck-btn.danger{border-color:#C62828;color:#C62828}
+.ck-form select{font-family:inherit;font-size:13px;color:var(--ink);border:1px solid #B9C7DC;border-radius:6px;padding:7px 9px;background:#fff;width:100%}
+.ck-form textarea.short{min-height:60px}
+.ck-admin-list .ck-table td{font-size:12px}
+.ck-in-pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--navy);white-space:nowrap}
+.ck-log ul{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute);max-height:220px;overflow:auto}
 </style>
 </head>
 <body>
@@ -259,6 +286,10 @@ body{padding:clamp(6px,1.6vw,20px)}
       </div>
     </div>
   </header>
+  <nav class="ck-tabs" role="tablist" aria-label="화면 선택">
+    <button type="button" role="tab" id="tabbtn-dash" data-tab="dash" aria-controls="tab-dash" aria-selected="true">대시보드</button>
+    <button type="button" role="tab" id="tabbtn-input" data-tab="input" aria-controls="tab-input" aria-selected="false">실적 추가·수정·삭제<span class="cnt" id="in-tabcnt" hidden>0</span></button>
+  </nav>
   <div class="ck-intro">
     <p class="ck-sub">출처 : [참고자료1] (2026년 9월 기준) 경영평가 실적 점검 체크리스트 · 지표별 시트의 점검 행 전체</p>
     <p class="ck-lead" id="ck-lead">선택 범위 <b data-draw="kpi" data-source="kpi" data-field="전체" data-row="0" class="dash-skeleton">—</b>건 중 이상값 <b data-draw="kpi" data-source="kpi" data-field="이상값" data-row="0" class="dash-skeleton">—</b>건을 집계에서 제외했습니다. 집계 대상 <b data-draw="kpi" data-source="kpi" data-field="집계대상" data-row="0" class="dash-skeleton">—</b>건의 평균 추진률은 <b data-draw="kpi" data-source="kpi" data-field="평균추진률" data-row="0" class="dash-skeleton">—</b>%, 추진완료는 <b data-draw="kpi" data-source="kpi" data-field="추진완료" data-row="0" class="dash-skeleton">—</b>건입니다.</p>
@@ -412,6 +443,65 @@ body{padding:clamp(6px,1.6vw,20px)}
       <li>엑셀 시트 상단의 추진여부 합계와 일부 다를 수 있습니다(예: 재난 안전관리 시트). 이 대시보드는 시트의 개별 행 값을 그대로 집계합니다.</li>
     </ul>
   </details>
+  </section>
+
+  <section id="tab-input" role="tabpanel" hidden aria-label="실적 추가·수정·삭제">
+    <div class="ck-admin-note">
+      <p><b>실적 추가·수정·삭제</b> : 목록에서 '수정'·'추가'·'삭제'를 누르고 오른쪽 입력화면에서 저장하면 대시보드 탭에 바로 반영됩니다. 이상값·확인필요도 자동으로 다시 판정됩니다.</p>
+      <p>입력 내용은 <b>지금 쓰는 브라우저에만 저장</b>됩니다. 모든 직원에게 반영하려면 '반영된 index.html 내려받기'로 받은 파일을 서버(GitHub 저장소)의 index.html과 바꿔 주세요.</p>
+    </div>
+    <div class="ck-in-sum">
+      <div class="ck-mini">
+        <div>수정 <b id="in-n-edit">0</b>건</div><div>추가 <b id="in-n-add">0</b>건</div><div>삭제 <b id="in-n-del">0</b>건</div>
+      </div>
+      <div class="ck-btns">
+        <button type="button" class="ck-btn primary" id="in-export">반영된 index.html 내려받기</button>
+        <button type="button" class="ck-btn" id="in-json">data.json 내려받기</button>
+        <button type="button" class="ck-btn danger" id="in-clear">변경 내용 모두 지우기</button>
+      </div>
+    </div>
+    <p class="ck-msg ok" id="in-xmsg" hidden style="margin:-4px 0 10px"></p>
+    <div id="in-src-wrap" hidden style="margin:-4px 0 10px"><span class="ck-hint">지금 사용 중인 index.html 선택 : </span><input type="file" id="in-src" accept=".html,.htm"></div>
+    <section class="ck-filters ck-in-bar" aria-label="목록 필터">
+      <label>지표<select id="in-ind"><option value="">전체 지표</option></select></label>
+      <label>보기<select id="in-view"><option value="">전체</option><option value="changed">변경한 행만</option><option value="bad">이상값·확인필요만</option><option value="gone">삭제한 행만</option></select></label>
+      <label class="grow">검색<input type="search" id="in-q" placeholder="점검항목 · 추진사항 · 작성부서 검색"></label>
+    </section>
+    <div class="ck-admin-grid">
+      <div class="ck-tablebox ck-admin-list">
+        <div class="ck-tablehead"><h3>점검 행 목록 (<span id="in-n-list">0</span>건)</h3><p>'추가'는 같은 세부평가내용 아래에 새 행을 만듭니다</p></div>
+        <div class="ck-wrap">
+          <table class="ck-table">
+            <thead><tr><th style="width:96px">지표</th><th style="width:170px">점검항목</th><th style="width:84px">작성부서</th><th style="width:70px">추진여부</th><th>추진사항</th><th style="width:52px">현황</th><th style="width:96px">점검결과</th><th style="width:62px">관리</th></tr></thead>
+            <tbody data-draw="in-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <form class="ck-form" id="in-form" novalidate>
+        <h3 id="in-title">입력화면</h3>
+        <div class="ck-info" id="in-info">왼쪽 목록에서 '수정' 또는 '추가'를 눌러 주세요.</div>
+        <label id="in-chk-wrap" hidden>점검항목<textarea id="in-chk" class="short"></textarea></label>
+        <label>작성부서<input id="in-dept" autocomplete="off"></label>
+        <div class="ck-row2">
+          <label>추진여부<select id="in-status"><option value="">선택</option><option>계획중</option><option>착수</option><option>추진중</option><option>추진완료</option></select></label>
+          <label>추진현황 (%)<input id="in-pct" type="number" min="0" max="100" step="1" inputmode="numeric"></label>
+        </div>
+        <label>추진사항 <span class="ck-hint">실적 제목과 간단한 내용을 개조식으로</span><textarea id="in-act"></textarea></label>
+        <label>완료일 <span class="ck-hint">예: 2026.11.30 (없으면 비워 두기)</span><input id="in-date" autocomplete="off"></label>
+        <p class="ck-hint" style="margin:-4px 0 10px">작성방법 기준 : 계획중 10% 이하 · 착수 11~29% · 추진중 30~90% · 추진완료 100%</p>
+        <div class="ck-check" id="in-check">—</div>
+        <div class="ck-btns">
+          <button type="submit" class="ck-btn primary" id="in-save">저장</button>
+          <button type="button" class="ck-btn" id="in-revert">원래 값으로 되돌리기</button>
+          <button type="button" class="ck-btn" id="in-cancel">선택 취소</button>
+        </div>
+        <p class="ck-msg" id="in-msg" hidden></p>
+      </form>
+    </div>
+    <details class="ck-log ck-foot">
+      <summary>변경 기록 (최근 50건)</summary>
+      <ul id="in-log"></ul>
+    </details>
   </section>
 
   <section id="ck-update" hidden aria-label="데이터 갱신 도구">
@@ -624,7 +714,7 @@ dash.calc('merged', {
       const base = {...r, 원래작성부서: r.작성부서, 원래추진여부: r.추진여부, 원래추진사항: r.추진사항, 원래추진현황: r.추진현황, 원래점검결과: r.점검결과, 수정일시: null};
       if (!e) return base;
       const pct = e.추진현황 === '' || e.추진현황 == null ? null : Number(e.추진현황);
-      const next = {...base, 작성부서: e.작성부서 || null, 추진여부: e.추진여부 || null, 추진사항: e.추진사항 || null, 추진현황: pct, 수정일시: e.수정일시 || '수정됨'};
+      const next = {...base, 작성부서: e.작성부서 || null, 추진여부: e.추진여부 || null, 추진사항: e.추진사항 || null, 추진현황: pct, 완료일: '완료일' in e ? (e.완료일 || null) : base.완료일, 수정일시: e.수정일시 || '수정됨'};
       return {...next, ...judge(next)};
     });
     const news = [...added].sort((a, b) => String(a.생성일시 || '').localeCompare(String(b.생성일시 || '')));
@@ -1386,13 +1476,22 @@ window.CK = window.CK || {};
 (function () {
   const sec = document.getElementById('ck-update');
   const dashSec = document.getElementById('tab-dash');
+  const inSec = document.getElementById('tab-input');
+  const intro = document.querySelector('.ck-intro');
   const show = () => {
-    const on = location.hash === '#update';
-    if (sec) sec.hidden = !on;
-    if (dashSec) dashSec.hidden = on;
-    if (!on) dash.refresh();
+    const view = location.hash === '#update' ? 'update' : location.hash === '#input' ? 'input' : 'dash';
+    if (sec) sec.hidden = view !== 'update';
+    if (dashSec) dashSec.hidden = view !== 'dash';
+    if (inSec) inSec.hidden = view !== 'input';
+    if (intro) intro.hidden = view !== 'dash';
+    document.querySelectorAll('.ck-tabs [data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === view)));
+    dash.refresh();
   };
-  window.addEventListener('hashchange', show); show();
+  document.querySelectorAll('.ck-tabs [data-tab]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.tab === 'input') location.hash = '#input';
+    else { history.pushState(null, '', location.pathname + location.search); show(); }
+  }));
+  window.addEventListener('hashchange', show); window.addEventListener('popstate', show); show();
 
   const COLS = ['ID', '지표', '배점', '평가항목', '세부평가내용', '점검항목', '담당부서', '작성부서', '추진여부', '추진사항', '추진현황(%)', '완료일'];
   const KEY = {'ID': 'id', '지표': '지표', '배점': '배점', '평가항목': '평가항목', '세부평가내용': '세부평가내용', '점검항목': '점검항목',
@@ -1541,6 +1640,301 @@ window.CK = window.CK || {};
   });
 })();
 
+</script>
+<script>
+// ── 실적 추가·수정·삭제 탭 (주소 끝 #input) ──
+// 입력 내용은 이 브라우저(localStorage)에 저장되고 대시보드에 바로 반영됩니다.
+// 모든 직원에게 반영하려면 '반영된 index.html 내려받기'로 받은 파일을 서버에 올립니다.
+(function () {
+  const STORE = 'ck-input-v1';
+  const $ = (id) => document.getElementById(id);
+  const empty = () => ({edits: [], added: [], removed: [], log: []});
+  let st = empty();
+  try { st = Object.assign(empty(), JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* 비어 있음 */ }
+  let storageOk = true;
+  const nowIso = () => new Date().toISOString();
+
+  function push() {
+    ['edits', 'added', 'removed', 'log'].forEach((k) => dash._set(k, 'ok', st[k].slice()));
+    const n = st.edits.length + st.added.length + st.removed.length;
+    $('in-n-edit').textContent = st.edits.length;
+    $('in-n-add').textContent = st.added.length;
+    $('in-n-del').textContent = st.removed.length;
+    const c = $('in-tabcnt'); c.textContent = n; c.hidden = !n;
+  }
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(st)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    push();
+  }
+  function addLog(구분, r) {
+    st.log.unshift({일시: nowIso(), 구분, id: r.id, 지표: r.지표, 점검항목: String(r.점검항목 || '').split('\n')[0].slice(0, 40)});
+    st.log = st.log.slice(0, 50);
+  }
+  push();
+
+  const FIELDS = ['작성부서', '추진여부', '추진사항', '추진현황', '완료일'];
+  const norm = (k, v) => (v == null ? '' : String(v).trim());
+  const sameAs = (orig, vals) => FIELDS.every((k) => norm(k, orig[k]) === norm(k, vals[k]));
+
+  // 새 데이터 파일이 서버에 올라가면, 이미 반영된 변경은 자동으로 정리
+  let prunedFor = null;
+  dash.onData(() => {
+    const c = dash.data('checklist');
+    if (c.status !== 'ok' || c.data === prunedFor) return;
+    prunedFor = c.data;
+    const byId = new Map(c.data.map((r) => [r.id, r]));
+    const before = JSON.stringify([st.edits, st.added, st.removed]);
+    st.added = st.added.filter((a) => !byId.has(a.id));
+    st.removed = st.removed.filter((x) => byId.has(x.id));
+    st.edits = st.edits.filter((e) => byId.has(e.id) && !sameAs(byId.get(e.id), e));
+    if (JSON.stringify([st.edits, st.added, st.removed]) !== before) save();
+  });
+
+  const rowsAll = () => { const d = dash.data('merged'); return d.status === 'ok' ? d.data : []; };
+  const getRow = (id) => rowsAll().find((r) => r.id === id);
+  const origRow = (id) => { const d = dash.data('checklist'); return d.status === 'ok' ? d.data.find((r) => r.id === id) : null; };
+
+  // ── 입력화면 ──
+  let sel = null; // {mode: 'edit'|'add', id}
+  const form = $('in-form');
+  const inputs = {작성부서: $('in-dept'), 추진여부: $('in-status'), 추진현황: $('in-pct'), 추진사항: $('in-act'), 완료일: $('in-date')};
+  const msg = (t, kind) => { const el = $('in-msg'); el.textContent = t; el.className = 'ck-msg ' + (kind || 'ok'); el.hidden = !t; };
+
+  function readForm() {
+    const v = {};
+    for (const [k, el] of Object.entries(inputs)) v[k] = el.value.trim();
+    return v;
+  }
+  function fillForm(r) {
+    for (const [k, el] of Object.entries(inputs)) el.value = r && r[k] != null ? r[k] : '';
+  }
+  function info(r) {
+    const box = $('in-info');
+    const dl = document.createElement('dl');
+    [['지표', r.지표], ['세부평가내용', r.세부평가내용], ['점검항목', sel.mode === 'add' ? '(새 행 · 아래에 입력)' : r.점검항목], ['담당부서', r.담당부서]].forEach(([k, v]) => {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd'); dd.textContent = v ?? '—';
+      dl.append(dt, dd);
+    });
+    box.replaceChildren(dl);
+  }
+  function setEnabled(on) {
+    form.querySelectorAll('input,select,textarea').forEach((el) => { el.disabled = !on; });
+    $('in-save').disabled = !on;
+    $('in-cancel').disabled = !on;
+  }
+  function check() {
+    const box = $('in-check');
+    if (!sel) { box.className = 'ck-check'; box.textContent = '—'; return; }
+    const v = readForm();
+    const base = sel.mode === 'add' ? {} : getRow(sel.id) || {};
+    const pct = v.추진현황 === '' ? null : Number(v.추진현황);
+    const j = CK_DATA.judge({...base, ...v, 추진여부: v.추진여부 || null, 추진현황: pct, 완료일: v.완료일 || null});
+    box.className = 'ck-check ' + (j.점검결과 === '이상값' ? 'bad' : j.점검결과 === '확인필요' ? 'warn' : 'ok');
+    box.textContent = j.점검결과 === '정상' ? '정상 : 작성방법 기준에 맞습니다.'
+      : (j.점검결과 === '이상값' ? '이상값(집계 제외) : ' : '확인필요 : ') + j.이상사유;
+  }
+  function select(mode, id) {
+    const r = getRow(id);
+    if (!r) return;
+    sel = {mode, id};
+    msg('');
+    $('in-title').textContent = mode === 'add' ? '입력화면 · 새 실적 추가' : r.추가 ? '입력화면 · 수정 (추가한 행)' : '입력화면 · 수정';
+    info(r);
+    $('in-chk-wrap').hidden = !(mode === 'add' || r.추가);
+    $('in-chk').value = mode === 'add' ? '' : (r.점검항목 || '');
+    fillForm(mode === 'add' ? {} : r);
+    setEnabled(!r.삭제);
+    $('in-revert').disabled = !(mode === 'edit' && !r.추가 && st.edits.some((e) => e.id === id));
+    if (r.삭제) msg('삭제한 행입니다. 목록에서 \'복원\'을 누르면 다시 수정할 수 있습니다.', 'bad');
+    check();
+    dash.draw('in-rows');
+    if (window.matchMedia('(max-width:900px)').matches) form.scrollIntoView({behavior: 'smooth', block: 'start'});
+    else inputs.작성부서.focus({preventScroll: true});
+  }
+  function clearSel() {
+    sel = null;
+    $('in-title').textContent = '입력화면 · 수정';
+    $('in-info').textContent = "왼쪽 목록에서 '수정' 또는 '추가'를 눌러 주세요.";
+    $('in-chk-wrap').hidden = true;
+    fillForm(null); setEnabled(false); $('in-revert').disabled = true;
+    check(); dash.draw('in-rows');
+  }
+  Object.values(inputs).forEach((el) => el.addEventListener('input', check));
+  inputs.추진여부.addEventListener('change', () => {
+    if (inputs.추진여부.value === '추진완료' && inputs.추진현황.value === '') inputs.추진현황.value = 100;
+    check();
+  });
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (!sel) return;
+    const v = readForm();
+    if (v.추진현황 !== '' && (Number.isNaN(Number(v.추진현황)) || Number(v.추진현황) < 0 || Number(v.추진현황) > 100)) {
+      return msg('추진현황은 0~100 사이 숫자로 입력해 주세요.', 'bad');
+    }
+    if (v.추진현황 !== '') v.추진현황 = Number(v.추진현황);
+    const r = getRow(sel.id);
+    const t = nowIso();
+    if (sel.mode === 'add') {
+      const chk = $('in-chk').value.trim();
+      if (!chk && !v.추진사항) return msg('점검항목이나 추진사항 중 하나는 입력해 주세요.', 'bad');
+      const id = 'N' + Date.now().toString(36).toUpperCase();
+      const a = {id, 지표: r.지표, 배점: r.배점, 평가항목: r.평가항목, 세부평가내용: r.세부평가내용, 점검항목: chk || null, 담당부서: r.담당부서,
+        ...v, 기준행: r.id, 생성일시: t, 수정일시: t};
+      st.added.push(a); addLog('추가', a); save();
+      sel = {mode: 'edit', id};
+      requestAnimationFrame(() => { select('edit', id); msg('새 실적을 추가했습니다. 대시보드에 반영되었습니다.'); });
+      return;
+    }
+    if (r.추가) {
+      const a = st.added.find((x) => x.id === sel.id);
+      Object.assign(a, v, {점검항목: $('in-chk').value.trim() || null, 수정일시: t});
+      addLog('수정', a);
+    } else {
+      const o = origRow(sel.id);
+      st.edits = st.edits.filter((e) => e.id !== sel.id);
+      if (!o || !sameAs(o, v)) st.edits.push({id: sel.id, ...v, 수정일시: t});
+      addLog('수정', r);
+    }
+    save();
+    const id = sel.id;
+    requestAnimationFrame(() => { select('edit', id); msg(storageOk ? '저장했습니다. 대시보드에 반영되었습니다.' : '화면에는 반영했지만 브라우저 저장소에 저장하지 못했습니다(개인정보 보호 모드 등). 새로고침하면 사라집니다.', storageOk ? 'ok' : 'bad'); });
+  });
+  $('in-revert').addEventListener('click', () => {
+    if (!sel) return;
+    const r = getRow(sel.id);
+    st.edits = st.edits.filter((e) => e.id !== sel.id);
+    addLog('되돌리기', r); save();
+    const id = sel.id;
+    requestAnimationFrame(() => { select('edit', id); msg('원래 값으로 되돌렸습니다.'); });
+  });
+  $('in-cancel').addEventListener('click', clearSel);
+
+  function del(id, btn) {
+    if (!btn.classList.contains('armed')) {
+      btn.classList.add('armed'); btn.textContent = '정말 삭제?';
+      setTimeout(() => { btn.classList.remove('armed'); btn.textContent = '삭제'; }, 3000);
+      return;
+    }
+    const r = getRow(id);
+    if (r.추가) { st.added = st.added.filter((a) => a.id !== id); st.removed = st.removed.filter((x) => x.id !== id); }
+    else st.removed.push({id, 삭제일시: nowIso()});
+    addLog('삭제', r); save();
+    if (sel && sel.id === id) requestAnimationFrame(r.추가 ? clearSel : () => select('edit', id));
+  }
+  function restore(id) {
+    const r = getRow(id);
+    st.removed = st.removed.filter((x) => x.id !== id);
+    addLog('복원', r); save();
+    if (sel && sel.id === id) requestAnimationFrame(() => select('edit', id));
+  }
+
+  // ── 목록 ──
+  ['in-ind', 'in-view'].forEach((id) => $(id).addEventListener('change', () => dash.draw('in-rows')));
+  $('in-q').addEventListener('input', () => dash.draw('in-rows'));
+  const changedIds = () => new Set([].concat(st.edits.map((e) => e.id), st.added.map((a) => a.id), st.removed.map((x) => x.id)));
+
+  dash.draw('in-rows', (tb) => {
+    const all = rowsAll();
+    const indSel = $('in-ind');
+    const inds = [...new Set(all.map((r) => r.지표))];
+    if (indSel.options.length !== inds.length + 1) {
+      const cur = indSel.value;
+      indSel.replaceChildren(new Option('전체 지표', ''), ...inds.map((v) => new Option(v, v)));
+      indSel.value = inds.includes(cur) ? cur : '';
+    }
+    const ind = indSel.value, view = $('in-view').value, q = $('in-q').value.trim().toLowerCase();
+    const ch = changedIds();
+    const rows = all.filter((r) => (!ind || r.지표 === ind) &&
+      (view === 'changed' ? ch.has(r.id) : view === 'bad' ? (r.점검결과 !== '정상' && !r.삭제) : view === 'gone' ? r.삭제 : true) &&
+      (!q || [r.점검항목, r.추진사항, r.작성부서, r.세부평가내용].some((x) => String(x || '').toLowerCase().includes(q))));
+    $('in-n-list').textContent = rows.length;
+    const cell = (cls, text) => { const td = document.createElement('td'); if (cls) td.className = cls; if (text != null) td.textContent = text; return td; };
+    const clamp = (t) => { const d = document.createElement('div'); d.className = 'ck-clamp'; d.textContent = t ?? '—'; return d; };
+    const btn = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ck-edit-btn ' + cls; b.textContent = label; b.addEventListener('click', (e) => { e.stopPropagation(); fn(b); }); return b; };
+    if (!rows.length) {
+      const tr = document.createElement('tr'); const td = cell('', '조건에 맞는 행이 없습니다.'); td.colSpan = 8; td.style.textAlign = 'center'; tr.append(td); tb.replaceChildren(tr); return;
+    }
+    tb.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      if (r.삭제) tr.className = 'r-gone';
+      else if (r.점검결과 === '이상값') tr.className = 'r-bad';
+      else if (r.점검결과 === '확인필요') tr.className = 'r-warn';
+      if (r.추가) tr.classList.add('r-new');
+      if (sel && sel.id === r.id) tr.classList.add('sel');
+      const tSt = cell();
+      if (r.추진여부 && CK.PILL[r.추진여부]) { const s = document.createElement('span'); s.className = 'ck-pill'; s.style.background = CK.PILL[r.추진여부][0]; s.style.color = CK.PILL[r.추진여부][1]; s.textContent = r.추진여부; tSt.append(s); }
+      else tSt.textContent = r.추진여부 || '—';
+      const tChk = cell(); tChk.append(clamp(r.점검항목));
+      const tAct = cell(); tAct.append(clamp(r.추진사항));
+      const tFlag = cell();
+      const f = document.createElement('span');
+      if (r.삭제) { f.className = 'ck-mod del'; f.textContent = '삭제됨'; }
+      else { f.className = 'ck-flag ' + (r.점검결과 === '이상값' ? 'bad' : r.점검결과 === '확인필요' ? 'warn' : 'ok'); f.textContent = r.점검결과; }
+      tFlag.append(f);
+      if (!r.삭제 && ch.has(r.id)) { const m = document.createElement('span'); m.className = 'ck-mod'; m.textContent = r.추가 ? '추가' : '수정'; tFlag.append(m); }
+      const tBtn = cell('ck-btncell');
+      if (r.삭제) tBtn.append(btn('복원', '', () => restore(r.id)));
+      else tBtn.append(btn('수정', '', () => select('edit', r.id)), btn('추가', 'add', () => select('add', r.id)), btn('삭제', 'del', (b) => del(r.id, b)));
+      tr.append(cell('', r.지표), tChk, cell('', r.작성부서 ?? '—'), tSt, tAct, cell('ck-in-pct', r.추진현황 == null ? '—' : r.추진현황 + '%'), tFlag, tBtn);
+      tr.addEventListener('click', () => { if (!r.삭제) select('edit', r.id); });
+      return tr;
+    }));
+    const log = $('in-log');
+    log.replaceChildren(...(st.log.length ? st.log : [{일시: null}]).map((x) => {
+      const li = document.createElement('li');
+      li.textContent = x.일시 ? `${new Date(x.일시).toLocaleString('ko-KR', {hour12: false})} · ${x.구분} · ${x.지표} · ${x.점검항목 || '(점검항목 없음)'}` : '아직 변경 기록이 없습니다.';
+      return li;
+    }));
+  });
+
+  // ── 내보내기 (모든 직원에게 반영) ──
+  const xmsg = (t, bad) => { const el = $('in-xmsg'); el.textContent = t; el.className = 'ck-msg ' + (bad ? 'bad' : 'ok'); el.hidden = false; };
+  function exportRows() {
+    return rowsAll().filter((r) => !r.삭제).map((r) => ({id: r.id, 지표: r.지표, 배점: r.배점, 평가항목: r.평가항목, 세부평가내용: r.세부평가내용,
+      점검항목: r.점검항목, 담당부서: r.담당부서, 작성부서: r.작성부서, 추진여부: r.추진여부, 추진사항: r.추진사항, 추진현황: r.추진현황, 완료일: r.완료일}));
+  }
+  function buildHtml(src) {
+    const json = JSON.stringify(exportRows()).replace(/</g, '\\u003c');
+    const cfg = {...window.CK_CONFIG, updatedAt: new Date().toLocaleString('ko-KR', {hour12: false})};
+    let out = src.replace(/(<script type="application\/json" id="ck-data">)[\s\S]*?(<\/script>)/, (m, a, b) => a + json + b);
+    out = out.replace(/(<script id="ck-config">)[\s\S]*?(<\/script>)/, (m, a, b) => a + 'window.CK_CONFIG = ' + JSON.stringify(cfg).replace(/</g, '\\u003c') + ';' + b);
+    return out;
+  }
+  const doneMsg = '반영된 index.html을 내려받았습니다. 서버(GitHub 저장소)의 index.html을 이 파일로 바꾸면 모든 직원에게 반영되고, 이 브라우저의 변경 표시는 자동으로 정리됩니다.';
+  $('in-export').addEventListener('click', async () => {
+    if (dash.data('merged').status !== 'ok') return xmsg('데이터를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.', true);
+    try {
+      const r = await fetch(location.href.split('#')[0], {cache: 'no-store'});
+      if (!r.ok) throw new Error();
+      CK.saveFile('index.html', buildHtml(await r.text()), 'text/html;charset=utf-8');
+      xmsg(doneMsg);
+    } catch (e) {
+      $('in-src-wrap').hidden = false;
+      xmsg('PC에서 파일을 직접 연 상태라 현재 파일을 읽을 수 없습니다. 아래에서 지금 쓰는 index.html을 선택해 주세요.', true);
+    }
+  });
+  $('in-src').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    CK.saveFile('index.html', buildHtml(await f.text()), 'text/html;charset=utf-8');
+    xmsg(doneMsg); ev.target.value = '';
+  });
+  $('in-json').addEventListener('click', () => {
+    if (dash.data('merged').status !== 'ok') return xmsg('데이터를 불러오는 중입니다. 잠시 후 다시 눌러 주세요.', true);
+    CK.saveFile('data.json', JSON.stringify(exportRows()), 'application/json;charset=utf-8');
+    xmsg('data.json을 내려받았습니다. index.html과 같은 폴더에 올리면 이 파일이 우선 적용됩니다.');
+  });
+  $('in-clear').addEventListener('click', () => {
+    if (!st.edits.length && !st.added.length && !st.removed.length) return xmsg('지울 변경 내용이 없습니다.');
+    if (!confirm('이 브라우저에 저장된 수정·추가·삭제 내용을 모두 지우고 원래 데이터로 돌아갈까요?')) return;
+    st = empty(); save(); clearSel();
+    xmsg('변경 내용을 모두 지웠습니다.');
+  });
+
+  clearSel();
+})();
 </script>
 </body>
 </html>
