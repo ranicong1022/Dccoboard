@@ -724,7 +724,17 @@ body{padding:clamp(6px,1.6vw,20px)}
       if (!rows || !rows.length) throw new Error('empty');
       window.CK_DATA.setText(text, time);
       window.CK_DATA.load(rows, 'data.json');
-    } catch (e) { if (first) useEmbedded(); }
+    } catch (e) {
+      if (!first) return;
+      if (window.CK_CONFIG && window.CK_CONFIG.sheetUrl && location.protocol.startsWith('http')) {
+        try {
+          const r = await fetch('data.json', {cache: 'no-store'});
+          const {rows} = r.ok ? window.CK_DATA.parse(await r.text()) : {};
+          if (rows && rows.length) return window.CK_DATA.load(rows, 'data.json');
+        } catch (e2) { /* 내장 데이터 사용 */ }
+      }
+      useEmbedded();
+    }
   };
   window.CK_DATA.reload(true);
   setInterval(() => { if (!document.hidden) window.CK_DATA.reload(); }, 60000);
@@ -2229,8 +2239,9 @@ window.CK = window.CK || {};
       const ch = JSON.parse(JSON.stringify({edits: st.edits, added: st.added, removed: st.removed}));
       const n = ch.edits.length + ch.added.length + ch.removed.length;
       const cur = dash.data('checklist');
-      const base = window.CK_DATA.from === 'data.json' && cur.status === 'ok' ? null : embeddedRows();
-      const res = await post({password: me.pw, name: me.name || '', changes: ch, base: base || embeddedRows()});
+      const COLS = ['id', '지표', '배점', '평가항목', '세부평가내용', '점검항목', '담당부서', '작성부서', '추진여부', '추진사항', '추진현황', '완료일'];
+      const base = cur.status === 'ok' ? cur.data.map((r) => Object.fromEntries(COLS.map((k) => [k, r[k] ?? null]))) : embeddedRows();
+      const res = await post({password: me.pw, name: me.name || '', changes: ch, base});
       if (!res.ok) {
         if (res.error === 'password') { me = null; try { localStorage.removeItem(KEY); } catch (e) { /* */ } ui(); lock(); throw new Error('입력 비밀번호가 바뀌었습니다. 다시 넣어 주세요.'); }
         throw new Error(res.error || '알 수 없는 오류');
