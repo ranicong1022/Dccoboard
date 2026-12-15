@@ -286,6 +286,10 @@ body{padding:clamp(6px,1.6vw,20px)}
 .ck-sync-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--navy)}
 .ck-sync-grid .wide{grid-column:1/-1}
 .ck-sync-grid input{height:34px;padding:4px 10px;border:1px solid #B9C7DC;border-radius:6px;font-family:inherit;font-size:13px}
+.ck-warn-src{background:var(--badbg);border:1px solid #F3C5C5;border-left:4px solid var(--bad);border-radius:6px;padding:10px 12px;font-size:13px;color:var(--bad);margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.ck-warn-src span{color:var(--ink)}
+.ck-warn-src .ck-btn{padding:4px 12px;font-size:12.5px;border-color:var(--bad);color:var(--bad);margin-left:auto}
+.ck-src{margin:10px 0 0;font-size:11.5px;color:var(--mute);text-align:right}
 </style>
 </head>
 <body>
@@ -301,6 +305,7 @@ body{padding:clamp(6px,1.6vw,20px)}
       </div>
     </div>
   </header>
+  <div class="ck-warn-src" id="ck-src-warn" hidden role="alert"><b>최신 데이터를 불러오지 못해 예전 데이터를 보여 주고 있습니다.</b> <span></span> <button type="button" class="ck-btn" onclick="location.reload()">다시 시도</button></div>
   <div class="ck-intro">
     <p class="ck-sub">출처 : [참고자료1] (2026년 9월 기준) 경영평가 실적 점검 체크리스트 · 지표별 시트의 점검 행 전체</p>
     <p class="ck-lead" id="ck-lead">선택 범위 <b data-draw="kpi" data-source="kpi" data-field="전체" data-row="0" class="dash-skeleton">—</b>건 중 이상값 <b data-draw="kpi" data-source="kpi" data-field="이상값" data-row="0" class="dash-skeleton">—</b>건을 집계에서 제외했습니다. 집계 대상 <b data-draw="kpi" data-source="kpi" data-field="집계대상" data-row="0" class="dash-skeleton">—</b>건의 평균 추진률은 <b data-draw="kpi" data-source="kpi" data-field="평균추진률" data-row="0" class="dash-skeleton">—</b>%, 추진완료는 <b data-draw="kpi" data-source="kpi" data-field="추진완료" data-row="0" class="dash-skeleton">—</b>건입니다.</p>
@@ -576,6 +581,7 @@ body{padding:clamp(6px,1.6vw,20px)}
     </div>
   </section>
 
+  <p class="ck-src" id="ck-src"></p>
   <p class="ck-std" data-cfg="badge">작성 기준 : 2026년 9월 기준</p>
 </div>
 
@@ -709,7 +715,15 @@ body{padding:clamp(6px,1.6vw,20px)}
   window.CK_DATA.setText = (text, time) => { lastText = text; window.CK_DATA.serverTime = time || null; };
   async function fetchRemote() {
     const sheet = window.CK_CONFIG && window.CK_CONFIG.sheetUrl;
-    if (sheet) { const r = await fetch(sheet, {cache: 'no-store'}); return r.ok ? r.text() : null; }
+    if (sheet) {
+      let r;
+      try { r = await fetch(sheet, {cache: 'no-store'}); }
+      catch (e) { throw new Error('공유 스프레드시트에 접속할 수 없습니다. 이 PC의 네트워크(회사 보안망 등)에서 script.google.com 이 차단되었을 수 있습니다.'); }
+      if (!r.ok) throw new Error(`공유 스프레드시트 응답 오류(${r.status}). Apps Script 배포 상태를 확인해 주세요.`);
+      const t = await r.text();
+      if (!/^\s*\{/.test(t)) throw new Error('공유 스프레드시트가 데이터 대신 로그인/오류 화면을 보냈습니다. Apps Script 배포의 액세스 권한이 "모든 사용자"인지 확인해 주세요.');
+      return t;
+    }
     if (window.CK_DATA.remote) return window.CK_DATA.remote();
     if (!location.protocol.startsWith('http')) return null;
     const r = await fetch('data.json', {cache: 'no-store'});
@@ -719,12 +733,14 @@ body{padding:clamp(6px,1.6vw,20px)}
     try {
       const text = await fetchRemote();
       if (text == null) throw new Error('no data.json');
-      if (text === lastText) return;
+      if (text === lastText) { srcStatus(null); return; }
       const {rows, time} = window.CK_DATA.parse(text);
-      if (!rows || !rows.length) throw new Error('empty');
+      if (!rows || !rows.length) throw new Error(window.CK_CONFIG.sheetUrl ? '공유 스프레드시트의 실적데이터 시트가 비어 있습니다.' : 'empty');
+      srcStatus(null);
       window.CK_DATA.setText(text, time);
       window.CK_DATA.load(rows, 'data.json');
     } catch (e) {
+      if (window.CK_CONFIG && window.CK_CONFIG.sheetUrl) srcStatus(e.message || String(e));
       if (!first) return;
       if (window.CK_CONFIG && window.CK_CONFIG.sheetUrl && location.protocol.startsWith('http')) {
         try {
@@ -736,6 +752,17 @@ body{padding:clamp(6px,1.6vw,20px)}
       useEmbedded();
     }
   };
+  // 공유 스프레드시트를 못 읽으면 화면 위에 경고 표시, 아래에 데이터 출처 표시
+  function srcStatus(err) {
+    const sheet = window.CK_CONFIG && window.CK_CONFIG.sheetUrl;
+    const w = document.getElementById('ck-src-warn');
+    if (w) { w.hidden = !err; if (err) w.querySelector('span').textContent = err; }
+    const f = document.getElementById('ck-src');
+    if (f) {
+      const now = new Date().toLocaleTimeString('ko-KR', {timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false});
+      f.textContent = sheet ? (err ? `데이터 : 예비 데이터 (공유 스프레드시트 연결 실패 · ${now})` : `데이터 : 공유 스프레드시트 (${now} 확인 · 1분마다 자동 갱신)`) : '데이터 : 대시보드 파일';
+    }
+  }
   window.CK_DATA.reload(true);
   setInterval(() => { if (!document.hidden) window.CK_DATA.reload(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) window.CK_DATA.reload(); });
